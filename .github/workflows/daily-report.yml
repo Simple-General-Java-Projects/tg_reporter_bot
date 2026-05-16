@@ -1,0 +1,40 @@
+name: Daily Biedronka Report
+
+on:
+  schedule:
+    # 6:00 UTC = 8:00 CEST (summer, UTC+2)  ← most of the year
+    # 6:00 UTC = 7:00 CET  (winter, UTC+1)  ← adjust to 7:00 UTC in winter if needed
+    - cron: '0 6 * * *'
+  workflow_dispatch:   # allows manual trigger from the Actions tab
+
+jobs:
+  send-report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Cache Maven packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2
+          key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+          restore-keys: ${{ runner.os }}-m2
+
+      - name: Build fat JAR
+        run: mvn package -q --no-transfer-progress
+
+      - name: Send daily report
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_BOT_USERNAME: ${{ secrets.TELEGRAM_BOT_USERNAME }}
+          WEATHER_CITY: ${{ secrets.WEATHER_CITY }}
+        run: java -jar target/biedronka-bot-1.0-SNAPSHOT-jar-with-dependencies.jar --once
