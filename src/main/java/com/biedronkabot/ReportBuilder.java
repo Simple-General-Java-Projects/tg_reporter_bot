@@ -46,7 +46,7 @@ public class ReportBuilder {
         try {
             List<Offer> offers = biedronkaService.getCurrentOffers();
             if (offers.isEmpty()) sb.append("Brak ofert lub nie udało się pobrać danych.\n");
-            else                  appendOffersTable(sb, offers);
+            else                  appendOffers(sb, offers);
         } catch (Exception e) {
             sb.append("⚠️ Błąd pobierania ofert: ").append(e.getMessage()).append("\n");
         }
@@ -57,7 +57,7 @@ public class ReportBuilder {
             try {
                 List<Offer> weekend = biedronkaService.getWeekendOffers();
                 if (weekend.isEmpty()) sb.append("Brak dodatkowych ofert weekendowych.\n");
-                else                   appendOffersTable(sb, weekend);
+                else                   appendOffers(sb, weekend);
             } catch (Exception e) {
                 sb.append("⚠️ ").append(e.getMessage()).append("\n");
             }
@@ -69,7 +69,7 @@ public class ReportBuilder {
             try {
                 List<Offer> monday = biedronkaService.getMondayOffers();
                 if (monday.isEmpty()) sb.append("Brak znanych ofert na poniedziałek.\n");
-                else                  appendOffersTable(sb, monday);
+                else                  appendOffers(sb, monday);
             } catch (Exception e) {
                 sb.append("⚠️ ").append(e.getMessage()).append("\n");
             }
@@ -99,7 +99,28 @@ public class ReportBuilder {
         return sb.toString();
     }
 
-    // ── Offer table ───────────────────────────────────────────────────────────
+    // ── Offer rendering ───────────────────────────────────────────────────────
+
+    private void appendOffers(StringBuilder sb, List<Offer> offers) {
+        boolean hasLinks = offers.stream().anyMatch(o -> o.getUrl() != null);
+        if (hasLinks) appendLinkedOffers(sb, offers);
+        else          appendOffersTable(sb, offers);
+    }
+
+    private void appendLinkedOffers(StringBuilder sb, List<Offer> offers) {
+        for (Offer o : offers) {
+            if (o.getValidUntil() != null && !o.getValidUntil().isBlank()) {
+                sb.append("📅 <b>").append(o.getValidUntil()).append("</b>\n");
+            }
+            if (o.getUrl() != null) {
+                sb.append("🔗 <a href=\"").append(o.getUrl()).append("\">")
+                  .append(o.getName()).append("</a>\n");
+            } else {
+                sb.append("📌 ").append(o.getName()).append("\n");
+            }
+            sb.append("\n");
+        }
+    }
 
     private void appendOffersTable(StringBuilder sb, List<Offer> offers) {
         List<String> names        = offers.stream().map(Offer::getName).toList();
